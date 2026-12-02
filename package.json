@@ -3,7 +3,7 @@
   "displayName": "%displayName%",
   "description": "%description%",
   "version": "0.1.8",
-  "publisher": "your-publisher-id",
+  "publisher": "sudoli",
   "license": "MIT",
   "icon": "media/icon.png",
   "engines": {
