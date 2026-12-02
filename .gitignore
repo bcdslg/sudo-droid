@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.vsix
+scripts/*.png
+scripts/*.cjs
+scripts/smoke-transcript.json
+scripts/harness.html
+scripts/shots.html

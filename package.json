@@ -1,0 +1,455 @@
+{
+  "name": "sudo-droid",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.8",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "droid",
+    "factory",
+    "ai",
+    "agent",
+    "chat",
+    "codex",
+    "multi-session",
+    "copilot"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bcdslg/sudo-droid.git"
+  },
+  "homepage": "https://github.com/bcdslg/sudo-droid#readme",
+  "bugs": {
+    "url": "https://github.com/bcdslg/sudo-droid/issues"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Droid executes commands and edits files in your project."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "droid-agent",
+          "title": "Droid",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "droid-agent": [
+        {
+          "id": "droid.sessionsView",
+          "name": "%view.sessions%",
+          "visibility": "visible"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "droid.focus",
+        "title": "%cmd.focus%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.newSession",
+        "title": "%cmd.newSession%",
+        "category": "Droid",
+        "icon": "$(add)"
+      },
+      {
+        "command": "droid.openInEditor",
+        "title": "%cmd.openInEditor%",
+        "category": "Droid",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "droid.addSelection",
+        "title": "%cmd.addSelection%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.addFile",
+        "title": "%cmd.addFile%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.selectCollection",
+        "title": "%cmd.selectCollection%",
+        "category": "Droid",
+        "icon": "$(folder-library)"
+      },
+      {
+        "command": "droid.createCollection",
+        "title": "%cmd.createCollection%",
+        "category": "Droid",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "droid.renameCollection",
+        "title": "%cmd.renameCollection%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.deleteCollection",
+        "title": "%cmd.deleteCollection%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.addProject",
+        "title": "%cmd.addProject%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.addWorkspaceFolders",
+        "title": "%cmd.addWorkspaceFolders%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.removeProject",
+        "title": "%cmd.removeProject%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.setApiKey",
+        "title": "%cmd.setApiKey%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.clearApiKey",
+        "title": "%cmd.clearApiKey%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.showLogs",
+        "title": "%cmd.showLogs%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.openSession",
+        "title": "%cmd.openSession%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.newSession",
+        "title": "%cmd.newSession%",
+        "category": "Droid",
+        "icon": "$(add)"
+      },
+      {
+        "command": "droid.tree.addProject",
+        "title": "%cmd.addProject%",
+        "category": "Droid",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "droid.tree.removeProject",
+        "title": "%cmd.removeProject%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.renameCollection",
+        "title": "%cmd.renameCollection%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.deleteCollection",
+        "title": "%cmd.deleteCollection%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.renameSession",
+        "title": "%cmd.renameSession%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.closeSession",
+        "title": "%cmd.closeSession%",
+        "category": "Droid"
+      },
+      {
+        "command": "droid.tree.deleteSession",
+        "title": "%cmd.deleteSession%",
+        "category": "Droid"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "droid.newSession",
+          "when": "view == droid.sessionsView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "droid.createCollection",
+          "when": "view == droid.sessionsView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "droid.openInEditor",
+          "when": "view == droid.sessionsView",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "droid.addSelection",
+          "when": "editorHasSelection",
+          "group": "9_droid@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "droid.addFile",
+          "when": "!explorerResourceIsFolder",
+          "group": "9_droid@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "droid.addSelection",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "droid.openSession",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.newSession",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.addProject",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.removeProject",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.renameCollection",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.deleteCollection",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.renameSession",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.closeSession",
+          "when": "false"
+        },
+        {
+          "command": "droid.tree.deleteSession",
+          "when": "false"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "droid.tree.newSession",
+          "when": "view == droid.sessionsView && viewItem =~ /^collection/",
+          "group": "inline@1"
+        },
+        {
+          "command": "droid.tree.addProject",
+          "when": "view == droid.sessionsView && viewItem == collection",
+          "group": "inline@2"
+        },
+        {
+          "command": "droid.tree.newSession",
+          "when": "view == droid.sessionsView && viewItem =~ /^collection/",
+          "group": "1_new@1"
+        },
+        {
+          "command": "droid.tree.addProject",
+          "when": "view == droid.sessionsView && viewItem == collection",
+          "group": "2_projects@1"
+        },
+        {
+          "command": "droid.tree.removeProject",
+          "when": "view == droid.sessionsView && viewItem == collection",
+          "group": "2_projects@2"
+        },
+        {
+          "command": "droid.tree.renameCollection",
+          "when": "view == droid.sessionsView && viewItem == collection",
+          "group": "3_modify@1"
+        },
+        {
+          "command": "droid.tree.deleteCollection",
+          "when": "view == droid.sessionsView && viewItem == collection",
+          "group": "3_modify@2"
+        },
+        {
+          "command": "droid.tree.renameSession",
+          "when": "view == droid.sessionsView && viewItem =~ /^session/",
+          "group": "1_modify@1"
+        },
+        {
+          "command": "droid.tree.closeSession",
+          "when": "view == droid.sessionsView && viewItem == session.open",
+          "group": "1_modify@2"
+        },
+        {
+          "command": "droid.tree.deleteSession",
+          "when": "view == droid.sessionsView && viewItem =~ /^session/",
+          "group": "3_danger@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "droid.focus",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d"
+      },
+      {
+        "command": "droid.addSelection",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "editorHasSelection"
+      },
+      {
+        "command": "droid.newSession",
+        "key": "ctrl+alt+n",
+        "mac": "cmd+alt+n",
+        "when": "activeWebviewPanelId == 'droid.chatPanel' || focusedView == droid.sessionsView"
+      }
+    ],
+    "configuration": {
+      "title": "Droid",
+      "properties": {
+        "droid.executablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "%cfg.executablePath%"
+        },
+        "droid.defaultModel": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.defaultModel%"
+        },
+        "droid.defaultReasoningEffort": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%cfg.defaultReasoningEffort%"
+        },
+        "droid.defaultApproval": {
+          "type": "string",
+          "enum": [
+            "plan",
+            "ask",
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "low",
+          "enumDescriptions": [
+            "%approval.plan%",
+            "%approval.ask%",
+            "%approval.low%",
+            "%approval.medium%",
+            "%approval.high%"
+          ],
+          "markdownDescription": "%cfg.defaultApproval%"
+        },
+        "droid.includeEditorContext": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "%cfg.includeEditorContext%"
+        },
+        "droid.maxLiveSessions": {
+          "type": "number",
+          "default": 6,
+          "minimum": 1,
+          "maximum": 32,
+          "markdownDescription": "%cfg.maxLiveSessions%"
+        },
+        "droid.notifyOnApproval": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.notifyOnApproval%"
+        },
+        "droid.linkCollectionProjects": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.linkCollectionProjects%"
+        },
+        "droid.showThinking": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%cfg.showThinking%"
+        },
+        "droid.collections": {
+          "type": "array",
+          "default": [],
+          "scope": "application",
+          "markdownDescription": "%cfg.collections%",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "projects"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "projects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "viewsWelcome": [
+      {
+        "view": "droid.sessionsView",
+        "contents": "%welcome.sessions%"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "vscode:prepublish": "npm run typecheck && node esbuild.mjs --production",
+    "package": "vsce package --no-dependencies",
+    "publish": "vsce publish --no-dependencies"
+  },
+  "devDependencies": {
+    "@factory/droid-sdk": "^0.11.0",
+    "@types/node": "^20.19.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "dompurify": "^3.5.0",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.0",
+    "typescript": "^7.0.2",
+    "zod": "^3.25.76"
+  }
+}
