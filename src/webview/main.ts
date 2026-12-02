@@ -718,9 +718,13 @@ function select(options: { value: string; label: string }[], value: string, titl
 
 function patchSettings(patch: Partial<SessionInfo['settings']>): void {
   const s = active();
-  if (!s) return;
-  Object.assign(s.settings, patch);
-  post({ type: 'setSettings', sessionId: s.id, patch });
+  if (s) {
+    Object.assign(s.settings, patch);
+    post({ type: 'setSettings', sessionId: s.id, patch });
+  } else {
+    if (state?.defaults) Object.assign(state.defaults, patch);
+    post({ type: 'setSettings', patch });
+  }
   renderBar();
 }
 
@@ -744,7 +748,14 @@ function renderBar(): void {
       modelPicker(modelOptions, settings.modelId, (id) => {
         const m = models.find((x) => x.id === id);
         const patch: Partial<SessionInfo['settings']> = { modelId: id };
-        if (m && settings.reasoningEffort && !m.efforts.includes(settings.reasoningEffort)) patch.reasoningEffort = m.defaultEffort ?? m.efforts[0] ?? '';
+        if (!id || (m && m.efforts.length === 0)) {
+          patch.reasoningEffort = '';
+        } else if (m && m.efforts.length > 0) {
+          patch.reasoningEffort =
+            settings.reasoningEffort && m.efforts.includes(settings.reasoningEffort)
+              ? settings.reasoningEffort
+              : m.defaultEffort ?? m.efforts[0] ?? '';
+        }
         patchSettings(patch);
       }),
     );
@@ -1000,12 +1011,49 @@ async function addImageFiles(files: File[]): Promise<void> {
   saveDraft();
 }
 
-document.addEventListener('dragover', (e) => e.preventDefault());
+const TEXT_LIMIT = 200 * 1024;
+
+/** Files dragged in from the OS carry no path in a webview, so small text files are attached by content. */
+async function addLocalFiles(files: File[]): Promise<void> {
+  for (const file of files) {
+    if (file.size > TEXT_LIMIT) continue;
+    const text = await file.text();
+    if (text.includes('\u0000')) continue; // binary
+    const path = file.name || 'file';
+    if (!attachments.some((a) => a.path === path && a.label === path)) attachments.push({ id: Math.random().toString(36).slice(2), label: path, path, text });
+  }
+  renderChips();
+  saveDraft();
+}
+
+const dropOverlay = el('div', 'drop-overlay hidden', t('dropHint'));
+document.body.append(dropOverlay);
+let dragDepth = 0;
+const hideDrop = (): void => {
+  dragDepth = 0;
+  dropOverlay.classList.add('hidden');
+};
+document.addEventListener('dragenter', (e) => {
+  e.preventDefault();
+  dragDepth++;
+  dropOverlay.textContent = t('dropHint');
+  dropOverlay.classList.remove('hidden');
+});
+document.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) dropOverlay.classList.add('hidden');
+});
+document.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+});
 document.addEventListener('drop', (e) => {
   e.preventDefault();
+  hideDrop();
   const dt = e.dataTransfer;
   if (!dt) return;
-  const imageFiles = Array.from(dt.files).filter((f) => f.type.startsWith('image/'));
+  const files = Array.from(dt.files);
+  const imageFiles = files.filter((f) => f.type.startsWith('image/'));
   if (imageFiles.length) void addImageFiles(imageFiles);
   const uris: string[] = [];
   try {
@@ -1016,8 +1064,10 @@ document.addEventListener('drop', (e) => {
   }
   if (!uris.length) uris.push(...dt.getData('text/uri-list').split(/\r?\n/).filter((l) => l && !l.startsWith('#')));
   if (uris.length && activeId) post({ type: 'dropUris', sessionId: activeId, uris });
+  else if (!uris.length) void addLocalFiles(files.filter((f) => !f.type.startsWith('image/')));
 });
-
+window.addEventListener('dragend', hideDrop);
+window.addEventListener('blur', hideDrop);
 // ----- host messages -----
 
 function applyState(next: AppState): void {

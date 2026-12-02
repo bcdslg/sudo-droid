@@ -360,7 +360,11 @@ export class ChatHost implements vscode.WebviewPanelSerializer, vscode.Disposabl
         await this.renameSession(msg.id);
         return;
       case 'setSettings':
-        await this.manager.get(msg.sessionId)?.updateSettings(msg.patch);
+        if (msg.sessionId) await this.manager.get(msg.sessionId)?.updateSettings(msg.patch);
+        else {
+          await this.manager.rememberSettings(msg.patch);
+          this.postState();
+        }
         return;
       case 'permission':
         this.manager.get(msg.sessionId)?.answerPermission(msg.requestId, msg.value);

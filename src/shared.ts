@@ -184,7 +184,7 @@ export type WebviewMessage =
   | { type: 'closeSession'; id: string }
   | { type: 'deleteSession'; id: string }
   | { type: 'renameSession'; id: string }
-  | { type: 'setSettings'; sessionId: string; patch: Partial<SessionSettings> }
+  | { type: 'setSettings'; sessionId?: string; patch: Partial<SessionSettings> }
   | { type: 'permission'; sessionId: string; requestId: string; value: string }
   | { type: 'ask'; sessionId: string; requestId: string; answers: { index: number; question: string; answer: string }[] | 'cancelled' }
   | { type: 'openFile'; path: string; line?: number }

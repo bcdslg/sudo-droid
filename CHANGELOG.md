@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+
+- New sessions start with the model, reasoning effort and approval mode you last picked.
+- Drag files into the chat from the Explorer, tabs or your OS (hold Shift if the editor takes over). A drop overlay shows while dragging. Small text files from the OS are attached by content.
+
 ## 0.1.8
 
 - While Droid is working, **Enter steers** (stops the current step and continues with your new message) and **Ctrl+Enter queues** the message to run after the current turn. Queued messages are listed above the input and can be removed.

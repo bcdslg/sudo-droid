@@ -10,6 +10,7 @@ import type { Approval, Collection, HistoryEntry, Item, ModelOption, SessionInfo
 const RECORDS_KEY = 'droid.sessions.v1';
 const OPEN_KEY = 'droid.openSessions.v1';
 const ACTIVE_KEY = 'droid.activeSession.v1';
+const LAST_SETTINGS_KEY = 'droid.lastSettings';
 const API_KEY_SECRET = 'droid.apiKey';
 
 export class SessionManager implements SessionHost, vscode.Disposable {
@@ -159,13 +160,49 @@ export class SessionManager implements SessionHost, vscode.Disposable {
     return this.models;
   }
 
+  private fallbackSettings(): Partial<SessionSettings> | undefined {
+    const hasConfigured = (s: ChatSession): boolean =>
+      !!(s.record.droidSessionId || s.record.title !== 'New session' || s.record.settings.modelId);
+    const current = this.active;
+    if (current && hasConfigured(current)) return current.record.settings;
+    const latest = [...this.sessions.values()]
+      .filter(hasConfigured)
+      .sort((a, b) => b.record.updatedAt - a.record.updatedAt)[0];
+    return latest?.record.settings ?? current?.record.settings;
+  }
+
   defaults(): SessionSettings {
     const cfg = vscode.workspace.getConfiguration('droid');
+    const last = this.context.globalState.get<Partial<SessionSettings>>(LAST_SETTINGS_KEY, {});
+    const fallback =
+      last.modelId === undefined || last.reasoningEffort === undefined || last.approval === undefined
+        ? this.fallbackSettings()
+        : undefined;
+    const modelId = last.modelId ?? fallback?.modelId ?? cfg.get<string>('defaultModel', '');
+    let reasoningEffort = last.reasoningEffort ?? fallback?.reasoningEffort ?? cfg.get<string>('defaultReasoningEffort', '');
+    const model = modelId ? this.models.find((m) => m.id === modelId) : undefined;
+    if (model) {
+      if (model.efforts.length === 0) reasoningEffort = '';
+      else if (!reasoningEffort || !model.efforts.includes(reasoningEffort)) reasoningEffort = model.defaultEffort ?? model.efforts[0] ?? '';
+    }
     return {
-      modelId: cfg.get<string>('defaultModel', ''),
-      reasoningEffort: cfg.get<string>('defaultReasoningEffort', ''),
-      approval: cfg.get<Approval>('defaultApproval', 'low'),
+      modelId,
+      reasoningEffort,
+      approval: last.approval ?? fallback?.approval ?? cfg.get<Approval>('defaultApproval', 'low'),
     };
+  }
+
+  /** Remember the last picker choice globally so new sessions start with it. */
+  async rememberSettings(patch: Partial<SessionSettings>, current?: SessionSettings): Promise<void> {
+    const last = this.context.globalState.get<Partial<SessionSettings>>(LAST_SETTINGS_KEY, {});
+    const next: Partial<SessionSettings> = { ...last };
+    if (current) {
+      if (next.modelId === undefined && current.modelId) next.modelId = current.modelId;
+      if (next.reasoningEffort === undefined && current.reasoningEffort) next.reasoningEffort = current.reasoningEffort;
+      if (next.approval === undefined) next.approval = current.approval;
+    }
+    Object.assign(next, patch);
+    await this.context.globalState.update(LAST_SETTINGS_KEY, next);
   }
 
   // ----- models -----

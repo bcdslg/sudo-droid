@@ -282,3 +282,5 @@ pre.plain.err { color: var(--vscode-errorForeground); }
 .menu-check { width: 12px; flex: none; }
 .menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-sep { height: 1px; margin: 4px 6px; background: var(--vscode-menu-separatorBackground, var(--vscode-panel-border)); }
+.drop-overlay { position: fixed; inset: 6px; z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; border: 2px dashed var(--vscode-focusBorder); border-radius: 10px; background: color-mix(in srgb, var(--vscode-editor-background) 80%, transparent); color: var(--vscode-foreground); font-size: 13px; pointer-events: none; }
+.drop-overlay.hidden { display: none; }

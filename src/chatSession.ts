@@ -45,6 +45,7 @@ export interface SessionHost {
   changed(session: ChatSession): void;
   items(session: ChatSession, items: Item[]): void;
   persist(): void;
+  rememberSettings(patch: Partial<SessionSettings>, current?: SessionSettings): Promise<void> | void;
   transcriptFile(id: string): string;
 }
 
@@ -363,6 +364,7 @@ export class ChatSession {
     Object.assign(this.record.settings, patch);
     this.host.persist();
     this.host.changed(this);
+    await this.host.rememberSettings(patch, { ...this.record.settings });
     if (this.sdk && !this.isRunning) {
       try {
         await this.pushSettings(this.sdk);
