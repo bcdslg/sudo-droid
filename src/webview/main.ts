@@ -10,7 +10,18 @@ import type {
   SessionInfo,
   WebviewMessage,
 } from '../shared';
-import { type CardActions, childrenOf, createToolCard, renderAsk, renderChanges, renderPermission, updateToolCard } from './cards';
+import {
+  type CardActions,
+  activityBodyOf,
+  childrenOf,
+  createActivityGroup,
+  createToolCard,
+  renderAsk,
+  renderChanges,
+  renderPermission,
+  updateActivityGroup,
+  updateToolCard,
+} from './cards';
 import { basename, el, icon, relativeTime } from './dom';
 import { setLanguage, t, type Key } from './i18n';
 import { parseFileRef, renderMarkdown } from './markdown';
@@ -66,8 +77,10 @@ const transcripts = new Map<string, Item[]>();
 const drafts = new Map<string, Draft>();
 const sentHistory = new Map<string, string[]>();
 const itemEls = new Map<string, HTMLElement>();
-const childCounts = new Map<string, number>();
+const childSets = new Map<string, Set<string>>();
 const itemData = new Map<string, Item>();
+const itemGroup = new Map<string, HTMLElement>();
+const groupItemIds = new Map<HTMLElement, Set<string>>();
 let historyCursor = -1;
 
 // ----- layout -----
@@ -330,11 +343,53 @@ messagesEl.addEventListener('scroll', () => {
   stick = nearBottom();
 });
 
+function childCountOf(id: string): number {
+  return childSets.get(id)?.size ?? 0;
+}
+
+function refreshGroup(group: HTMLElement): void {
+  const ids = groupItemIds.get(group);
+  if (!ids || ids.size === 0 || activityBodyOf(group).childElementCount === 0) {
+    group.remove();
+    groupItemIds.delete(group);
+    return;
+  }
+  const items: Item[] = [];
+  for (const id of ids) {
+    const it = itemData.get(id);
+    if (it) items.push(it);
+  }
+  updateActivityGroup(group, items, childCountOf);
+}
+
+function ensureTrailingActivity(): HTMLElement {
+  const prev = statusEl.previousElementSibling;
+  if (prev instanceof HTMLElement && prev.classList.contains('activity')) return prev;
+  const group = createActivityGroup();
+  groupItemIds.set(group, new Set());
+  messagesEl.insertBefore(group, statusEl);
+  return group;
+}
+
+function registerInGroup(id: string, group: HTMLElement): void {
+  const old = itemGroup.get(id);
+  if (old && old !== group) {
+    groupItemIds.get(old)?.delete(id);
+    refreshGroup(old);
+  }
+  itemGroup.set(id, group);
+  let set = groupItemIds.get(group);
+  if (!set) groupItemIds.set(group, (set = new Set()));
+  set.add(id);
+}
+
 function rebuildMessages(): void {
   for (const node of Array.from(messagesEl.children)) if (node !== statusEl) node.remove();
   itemEls.clear();
-  childCounts.clear();
+  childSets.clear();
   itemData.clear();
+  itemGroup.clear();
+  groupItemIds.clear();
   const items = (activeId && transcripts.get(activeId)) || [];
   for (const item of items) renderItem(item);
   stick = true;
@@ -385,7 +440,7 @@ function renderItem(item: Item): void {
     }
     case 'tool': {
       node ??= createToolCard();
-      updateToolCard(node, item, childCounts.get(item.id) ?? 0, actions);
+      updateToolCard(node, item, childCountOf(item.id), actions);
       break;
     }
     case 'permission': {
@@ -415,21 +470,41 @@ function renderItem(item: Item): void {
   }
   if (!node) return;
   itemEls.set(item.id, node);
+  const isActivity = item.kind === 'tool' || item.kind === 'thinking';
   const parentId = item.kind === 'tool' ? item.parentId : undefined;
   const parent = parentId ? itemEls.get(parentId) : undefined;
   const attachToParent = (): void => {
     if (!parent || !parentId) return;
-    childrenOf(parent).append(node!);
-    childCounts.set(parentId, (childCounts.get(parentId) ?? 0) + 1);
+    const target = childrenOf(parent);
+    if (node!.parentElement !== target) target.append(node!);
+    let set = childSets.get(parentId);
+    if (!set) childSets.set(parentId, (set = new Set()));
+    set.add(item.id);
     const parentItem = itemData.get(parentId);
-    if (parentItem?.kind === 'tool') updateToolCard(parent, parentItem, childCounts.get(parentId)!, actions);
+    if (parentItem?.kind === 'tool') updateToolCard(parent, parentItem, set.size, actions);
+    const parentGroup = itemGroup.get(parentId);
+    if (parentGroup) {
+      registerInGroup(item.id, parentGroup);
+      refreshGroup(parentGroup);
+    }
   };
   if (created || !node.isConnected) {
-    if (parent) attachToParent();
-    else messagesEl.insertBefore(node, statusEl);
-  } else if (parent && node.parentElement === messagesEl) {
+    if (parent) {
+      attachToParent();
+    } else if (isActivity) {
+      const group = ensureTrailingActivity();
+      activityBodyOf(group).append(node);
+      registerInGroup(item.id, group);
+      refreshGroup(group);
+    } else {
+      messagesEl.insertBefore(node, statusEl);
+    }
+  } else if (parent && node.parentElement !== childrenOf(parent)) {
     // The parent link arrives after the card was first shown at the top level.
     attachToParent();
+  } else if (isActivity) {
+    const group = itemGroup.get(item.id);
+    if (group) refreshGroup(group);
   }
 }
 
@@ -946,6 +1021,8 @@ document.addEventListener('drop', (e) => {
 // ----- host messages -----
 
 function applyState(next: AppState): void {
+  const prevShowThinking = state?.showThinking;
+  const prevLanguage = state?.language;
   state = next;
   setLanguage(next.language);
   sessions = next.sessions;
@@ -959,6 +1036,11 @@ function applyState(next: AppState): void {
   if (changed || composerFor !== activeId) {
     saveDraftFor(composerFor);
     loadDraft();
+    rebuildMessages();
+  } else if (
+    (prevShowThinking !== undefined && prevShowThinking !== next.showThinking) ||
+    (prevLanguage !== undefined && prevLanguage !== next.language)
+  ) {
     rebuildMessages();
   }
   renderStage();

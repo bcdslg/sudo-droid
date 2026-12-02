@@ -1,7 +1,7 @@
 import type { Item, PermissionBlock } from '../shared';
 import { diffLines, diffStats, trimContext } from './diff';
 import { basename, el, icon } from './dom';
-import { t } from './i18n';
+import { t, type Key } from './i18n';
 import { renderMarkdown } from './markdown';
 
 type ToolItem = Extract<Item, { kind: 'tool' }>;
@@ -104,7 +104,7 @@ function summarize(item: ToolItem, childCount: number): Summary {
     case 'TodoWrite':
       return { icon: 'list', name: 'Todos', detail: '' };
     case 'Script':
-      return { icon: 'code', name: 'Script', detail: childCount ? childCount + ' ' + t('steps') : '' };
+      return { icon: 'code', name: 'Script', detail: childCount ? plural(childCount, 'stepOne', 'stepsMany') : '' };
     case 'Task':
       return { icon: 'agent', name: 'Subagent', detail: str(i.description) };
     default: {
@@ -203,6 +203,144 @@ function buildBody(item: ToolItem): HTMLElement {
   }
   if (item.output && !showedOutput) body.append(pre(item.output, item.status === 'error' ? 'err' : ''));
   return body;
+}
+
+function plural(n: number, one: Key, many: Key): string {
+  return (n === 1 ? t(one) : t(many)).replace('{n}', String(n));
+}
+
+export function createActivityGroup(): HTMLElement {
+  const group = el('div', 'activity');
+  const head = el('div', 'activity-head');
+  head.addEventListener('click', () => group.classList.toggle('open'));
+  group.append(head, el('div', 'activity-body'));
+  return group;
+}
+
+export function activityBodyOf(group: HTMLElement): HTMLElement {
+  return group.querySelector<HTMLElement>(':scope > .activity-body')!;
+}
+
+export function updateActivityGroup(
+  group: HTMLElement,
+  items: Item[],
+  childCountOf: (id: string) => number,
+): void {
+  const tools = items.filter((it): it is ToolItem => it.kind === 'tool');
+  const thinkings = items.filter((it): it is Extract<Item, { kind: 'thinking' }> => it.kind === 'thinking');
+  const leafTools = tools.filter((it) => !(it.name === 'Script' && childCountOf(it.id) > 0));
+  const running = tools.some((it) => it.status === 'running') || thinkings.some((it) => it.streaming);
+  let errorCount = leafTools.filter((it) => it.status === 'error').length;
+  if (errorCount === 0 && tools.some((it) => it.status === 'error')) errorCount = 1;
+
+  const thinkingOnly = tools.length === 0 && thinkings.length > 0;
+  group.classList.toggle('thinking-only', thinkingOnly);
+  group.dataset.status = running ? 'running' : errorCount > 0 ? 'error' : 'done';
+
+  let label = '';
+  let detail = '';
+  let useDotSep = false;
+  let meta = '';
+  let metaError = false;
+
+  if (thinkingOnly) {
+    label = t('thinking') + (running ? '…' : '');
+  } else if (running) {
+    label = t('activityWorking');
+    const activeTool =
+      [...leafTools].reverse().find((it) => it.status === 'running') ??
+      [...tools].reverse().find((it) => it.status === 'running');
+    if (activeTool) {
+      const s = summarize(activeTool, childCountOf(activeTool.id));
+      detail = s.detail ? s.name + ' ' + s.detail : s.name;
+      useDotSep = true;
+    } else if (thinkings.some((it) => it.streaming)) {
+      detail = t('thinking') + '…';
+      useDotSep = true;
+    } else {
+      label += '…';
+    }
+    if (leafTools.length > 1) meta = plural(leafTools.length, 'stepOne', 'stepsMany');
+  } else if (leafTools.length === 1) {
+    const s = summarize(leafTools[0], childCountOf(leafTools[0].id));
+    label = s.name;
+    detail = s.detail;
+    if (errorCount > 0) {
+      meta = t('activityFailed').replace('{n}', String(errorCount));
+      metaError = true;
+    }
+  } else if (leafTools.length > 1) {
+    let reads = 0;
+    let searches = 0;
+    let edits = 0;
+    let commands = 0;
+    let others = 0;
+    for (const tool of leafTools) {
+      switch (tool.name) {
+        case 'Read':
+        case 'LS':
+          reads++;
+          break;
+        case 'Grep':
+        case 'Glob':
+        case 'WebSearch':
+        case 'FetchUrl':
+          searches++;
+          break;
+        case 'Edit':
+        case 'MultiEdit':
+        case 'Create':
+        case 'ApplyPatch':
+          edits++;
+          break;
+        case 'Execute':
+          commands++;
+          break;
+        default:
+          others++;
+          break;
+      }
+    }
+    const sep = t('activityListSep');
+    if (edits === 0 && commands === 0 && others === 0) {
+      if (reads > 0) {
+        label = t('activityExplored');
+        const parts = [plural(reads, 'activityFileOne', 'activityFilesMany')];
+        if (searches > 0) parts.push(plural(searches, 'activitySearchOne', 'activitySearchesMany'));
+        detail = parts.join(sep);
+      } else {
+        label = plural(searches, 'activitySearchOne', 'activitySearchesMany');
+      }
+    } else {
+      label = plural(leafTools.length, 'stepOne', 'stepsMany');
+      const parts: string[] = [];
+      if (reads > 0) parts.push(plural(reads, 'activityReadOne', 'activityReadsMany'));
+      if (searches > 0) parts.push(plural(searches, 'activitySearchOne', 'activitySearchesMany'));
+      if (edits > 0) parts.push(plural(edits, 'activityEditOne', 'activityEditsMany'));
+      if (commands > 0) parts.push(plural(commands, 'activityCommandOne', 'activityCommandsMany'));
+      if (others > 0) parts.push(plural(others, 'activityActionOne', 'activityActionsMany'));
+      detail = parts.join(sep);
+      useDotSep = true;
+    }
+    if (errorCount > 0) {
+      meta = t('activityFailed').replace('{n}', String(errorCount));
+      metaError = true;
+    }
+  } else {
+    label = t('activityWorking');
+  }
+
+  const head = group.querySelector<HTMLElement>(':scope > .activity-head')!;
+  const nodes: HTMLElement[] = [icon('chevron', 12)];
+  if (running) nodes.push(el('span', 'activity-dot running'));
+  else if (errorCount > 0) nodes.push(el('span', 'activity-dot error'));
+  nodes.push(el('span', 'activity-label', label));
+  if (detail) {
+    if (useDotSep) nodes.push(el('span', 'activity-sep', '·'));
+    nodes.push(el('span', 'activity-detail', detail));
+  }
+  if (meta) nodes.push(el('span', 'activity-meta' + (metaError ? ' error' : ''), meta));
+  head.replaceChildren(...nodes);
 }
 
 export function createToolCard(): HTMLElement {

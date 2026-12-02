@@ -93,6 +93,37 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .codeblock pre { margin: 0; padding: 8px 10px; overflow-x: auto; }
 .codeblock code { padding: 0; background: transparent; font-size: 12px; }
 
+/* activity group (Codex-style collapsed tool/script/thinking block) */
+.activity { font-size: 12px; color: var(--vscode-descriptionForeground); }
+.activity-head { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px 6px; margin-left: -6px; border-radius: 6px; cursor: pointer; user-select: none; min-width: 0; transition: color 0.12s, background 0.12s; }
+.activity-head:hover { color: var(--vscode-foreground); background: var(--vscode-toolbar-hoverBackground); }
+.activity-head > .icon:first-child { transform: rotate(-90deg); transition: transform 0.12s; opacity: 0.7; }
+.activity.open > .activity-head > .icon:first-child { transform: none; }
+.activity-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.activity-dot.running { background: var(--vscode-progressBar-background); animation: blink 1s ease-in-out infinite; }
+.activity-dot.error { background: var(--vscode-errorForeground); }
+.activity-label { flex: none; font-weight: 500; }
+.activity[data-status='running'] > .activity-head .activity-label { color: var(--vscode-foreground); }
+.activity-sep { flex: none; opacity: 0.5; }
+.activity-detail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.85; }
+.activity-meta { flex: none; margin-left: 4px; font-size: 11px; opacity: 0.7; }
+.activity-meta.error { color: var(--vscode-errorForeground); opacity: 1; }
+.activity-body { display: none; flex-direction: column; gap: 2px; margin: 4px 0 2px 5px; padding-left: 10px; border-left: 1px solid var(--vscode-panel-border, rgba(128,128,128,0.28)); }
+.activity.open > .activity-body { display: flex; }
+.activity.thinking-only .thinking-head { display: none; }
+.activity.thinking-only.open .thinking-body { display: block; margin-top: 0; padding-left: 0; border-left: none; }
+
+/* lightweight rows inside expanded activity group */
+.activity-body .thinking { padding: 2px 6px; }
+.activity-body .tool { border: none; border-radius: 5px; background: transparent; color: var(--vscode-foreground); }
+.activity-body .tool-head { padding: 3px 6px; border-radius: 5px; }
+.activity-body .tool-name { font-weight: 500; }
+.activity-body .tool-status { width: 6px; height: 6px; }
+.activity-body .tool[data-status='done'] .tool-status { opacity: 0.5; }
+.activity-body .tool-slot { padding: 2px 6px 6px; }
+.activity-body .tool-children { gap: 2px; padding: 0; }
+.activity-body .tool-children:not(:empty) { margin: 1px 0 2px 11px; padding: 2px 0 2px 10px; border-top: none; border-left: 1px solid var(--vscode-panel-border, rgba(128,128,128,0.22)); }
+
 /* thinking */
 .thinking { color: var(--vscode-descriptionForeground); font-size: 12px; }
 .thinking-head { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
